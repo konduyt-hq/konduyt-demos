@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Cross-Border Checkout — Shopper-Aware Eligibility Test</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <link rel="icon" href="/favicon.ico" />
+  <style>
+    :root {
+      --ink: #0a0a0a; --text-secondary: #6b6b6b; --border: #e5e5e5;
+      --panel: #fafafa; --dot: rgba(0,0,0,0.13); --code-bg: #0d0d0f;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      background-color: #fff;
+      background-image: radial-gradient(var(--dot) 1px, transparent 1px);
+      background-size: 24px 24px;
+      color: var(--ink);
+      min-height: 100vh;
+      display: flex; flex-direction: column; align-items: center;
+      padding: 48px 20px 80px;
+    }
+    header { text-align: center; margin-bottom: 34px; }
+    .brand { font-weight: 800; font-size: 15px; letter-spacing: -.01em; }
+    .eyebrow { font-family: 'JetBrains Mono', monospace; font-size: 11px; font-weight: 600;
+      text-transform: uppercase; letter-spacing: .06em; color: var(--text-secondary); margin-top: 10px; }
+
+    .card { background: #fff; border: 1px solid var(--border); border-radius: 16px; padding: 32px 28px;
+      max-width: 420px; width: 100%; text-align: center; box-shadow: 0 1px 3px rgba(0,0,0,.03); }
+    h1 { font-size: 19px; margin-bottom: 4px; }
+    .price { font-size: 26px; font-weight: 800; margin: 10px 0 18px; letter-spacing: -.02em; }
+    p.desc { color: var(--text-secondary); font-size: 13.5px; line-height: 1.65; margin-bottom: 20px; text-align: left; }
+
+    .picker-row { display: flex; align-items: center; justify-content: center; gap: 8px; margin-bottom: 18px; }
+    .picker-row label { font-size: 12.5px; color: var(--text-secondary); }
+    select { border: 1px solid var(--border); border-radius: 8px; padding: 7px 10px; font-size: 13.5px;
+      font-family: inherit; background: #fff; cursor: pointer; }
+
+    .methods { display: flex; flex-direction: column; gap: 8px; text-align: left; min-height: 60px; }
+    .method-row { display: flex; align-items: center; justify-content: space-between; border: 1px solid var(--border);
+      border-radius: 10px; padding: 11px 14px; background: var(--panel); }
+    .method-name { font-size: 13.5px; font-weight: 600; }
+    .method-via { font-size: 11.5px; color: var(--text-secondary); }
+    .empty-note { font-size: 13px; color: var(--text-secondary); text-align: center; padding: 16px 0; }
+
+    .embed { max-width: 420px; width: 100%; margin-top: 20px; border: 1px solid var(--border);
+      border-radius: 12px; background: var(--panel); }
+    .embed summary { padding: 13px 16px; cursor: pointer; font-size: 13.5px; font-weight: 600; list-style: none; }
+    .embed summary::-webkit-details-marker { display: none; }
+    .embed-body { padding: 0 16px 16px; }
+    .embed-note { font-size: 12.5px; color: var(--text-secondary); line-height: 1.6; margin-bottom: 10px; }
+    pre.code { background: var(--code-bg); color: #e7e7e7; border-radius: 10px; padding: 14px 16px;
+      overflow-x: auto; font-family: 'JetBrains Mono', monospace; font-size: 11.5px; line-height: 1.6; }
+
+    footer { margin-top: 40px; font-size: 12px; color: var(--text-secondary); text-align: center; }
+    footer a { color: var(--ink); font-weight: 600; text-decoration: none; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">Konduyt</div>
+    <div class="eyebrow">Cross-border checkout — scenario test</div>
+    <p style="margin-top:10px;"><a href="/" style="font-size:12.5px; color:var(--text-secondary);">← All demos</a></p>
+  </header>
+
+  <div class="card">
+    <h1>Same product, same checkout code</h1>
+    <div class="price" id="price">—</div>
+    <p class="desc">
+      Pick a shopper country below — the exact same merchant, the exact same
+      checkout call, but the real eligible methods change based on who's
+      actually paying. Nothing here is a fixed list.
+    </p>
+    <div class="picker-row">
+      <label for="countrySel">Shopper is in:</label>
+      <select id="countrySel">
+        <option value="KE">Kenya</option>
+        <option value="NG">Nigeria</option>
+        <option value="GH">Ghana</option>
+        <option value="ZA">South Africa</option>
+        <option value="US">United States</option>
+        <option value="GB">United Kingdom</option>
+        <option value="EU">European Union</option>
+      </select>
+    </div>
+    <div class="methods" id="methods">
+      <p class="empty-note">Loading…</p>
+    </div>
+  </div>
+
+  <details class="embed">
+    <summary>▶ View the embed code</summary>
+    <div class="embed-body">
+      <p class="embed-note">
+        The only thing that changes per shopper: <code>customer_country</code>.
+        Everything else about the call is identical.
+      </p>
+      <pre class="code">GET /checkout/config
+  ?pk=&lt;your publishable key&gt;
+  &amp;amount=500000
+  &amp;currency=KES
+  &amp;customer_country=NG   &lt;-- the shopper's real country
+
+// Konduyt.checkout({ publishableKey, amount, currency })
+// does this same lookup internally, automatically, using
+// wherever the shopper's browser indicates they are.</pre>
+    </div>
+  </details>
+
+  <footer>
+    Built to test <a href="https://konduyt.dev" target="_blank" rel="noreferrer">Konduyt</a>'s real eligibility engine.
+  </footer>
+
+  <script>
+    const sel = document.getElementById('countrySel');
+    const methodsEl = document.getElementById('methods');
+    const priceEl = document.getElementById('price');
+
+    fetch('/api/crossborder/config').then((r) => r.json()).then((cfg) => {
+      priceEl.textContent = new Intl.NumberFormat(undefined, { style: 'currency', currency: cfg.currency })
+        .format((cfg.amount || 0) / 100);
+      if (!cfg.publishableKey) {
+        methodsEl.innerHTML = '<p class="empty-note">Server not configured yet (see README.md).</p>';
+        return;
+      }
+      loadMethods(sel.value);
+    });
+
+    async function loadMethods(country) {
+      methodsEl.innerHTML = '<p class="empty-note">Loading…</p>';
+      try {
+        const r = await fetch('/api/crossborder/eligible/' + country);
+        const data = await r.json();
+        const methods = data.methods || [];
+        if (methods.length === 0) {
+          methodsEl.innerHTML = '<p class="empty-note">No real eligible methods for this shopper yet — ' +
+            'the merchant needs a provider connected that actually serves this country.</p>';
+          return;
+        }
+        methodsEl.innerHTML = '';
+        methods.forEach((m) => {
+          const row = document.createElement('div');
+          row.className = 'method-row';
+          row.innerHTML = '<span class="method-name">' + m.name + '</span>' +
+            '<span class="method-via">via ' + m.via + '</span>';
+          methodsEl.appendChild(row);
+        });
+      } catch (e) {
+        methodsEl.innerHTML = '<p class="empty-note">Could not reach the server.</p>';
+      }
+    }
+
+    sel.addEventListener('change', () => loadMethods(sel.value));
+  </script>
+</body>
+</html>

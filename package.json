@@ -1,0 +1,14 @@
+{
+  "name": "konduyt-demos",
+  "version": "1.0.0",
+  "private": true,
+  "description": "All 5 Konduyt scenario demos, consolidated into one app -- one Render service, one set of credentials.",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "dotenv": "^16.4.5",
+    "express": "^4.19.2"
+  }
+}

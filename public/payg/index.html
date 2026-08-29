@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Pay-As-You-Go — Usage-Based Checkout Test</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <link rel="icon" href="/favicon.ico" />
+  <style>
+    :root {
+      --ink: #0a0a0a; --text-secondary: #6b6b6b; --border: #e5e5e5;
+      --panel: #fafafa; --dot: rgba(0,0,0,0.13); --code-bg: #0d0d0f;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      background-color: #fff;
+      background-image: radial-gradient(var(--dot) 1px, transparent 1px);
+      background-size: 24px 24px;
+      color: var(--ink);
+      min-height: 100vh;
+      display: flex; flex-direction: column; align-items: center;
+      padding: 48px 20px 80px;
+    }
+    header { text-align: center; margin-bottom: 34px; }
+    .brand { font-weight: 800; font-size: 15px; letter-spacing: -.01em; }
+    .eyebrow { font-family: 'JetBrains Mono', monospace; font-size: 11px; font-weight: 600;
+      text-transform: uppercase; letter-spacing: .06em; color: var(--text-secondary); margin-top: 10px; }
+
+    .card { background: #fff; border: 1px solid var(--border); border-radius: 16px; padding: 32px 28px;
+      max-width: 400px; width: 100%; text-align: center; box-shadow: 0 1px 3px rgba(0,0,0,.03); }
+    h1 { font-size: 19px; margin-bottom: 18px; }
+    .usage-row { display: flex; justify-content: space-between; font-size: 13.5px; padding: 9px 0;
+      border-bottom: 1px solid var(--border); text-align: left; }
+    .usage-row:last-of-type { border-bottom: none; }
+    .usage-label { color: var(--text-secondary); }
+    .usage-value { font-weight: 600; }
+    .total-row { display: flex; justify-content: space-between; margin-top: 14px; padding-top: 14px;
+      border-top: 1px solid var(--ink); }
+    .total-label { font-size: 13.5px; font-weight: 700; }
+    .total-value { font-size: 20px; font-weight: 800; }
+    button.cta { width: 100%; margin-top: 20px; background: var(--ink); color: #fff; border: none;
+      border-radius: 10px; padding: 14px; font-size: 15px; font-weight: 700; cursor: pointer; font-family: inherit; }
+    button.cta:hover:not(:disabled) { opacity: .85; }
+    button.cta:disabled { opacity: .5; cursor: not-allowed; }
+    #msg { margin-top: 14px; font-size: 13px; color: var(--text-secondary); min-height: 18px; }
+
+    .scope-note { max-width: 400px; width: 100%; margin-top: 20px; font-size: 12px; color: var(--text-secondary);
+      line-height: 1.7; background: var(--panel); border: 1px solid var(--border); border-radius: 10px; padding: 14px; }
+    .scope-note strong { color: var(--ink); }
+
+    .embed { max-width: 400px; width: 100%; margin-top: 16px; border: 1px solid var(--border);
+      border-radius: 12px; background: var(--panel); }
+    .embed summary { padding: 13px 16px; cursor: pointer; font-size: 13.5px; font-weight: 600; list-style: none; }
+    .embed summary::-webkit-details-marker { display: none; }
+    .embed-body { padding: 0 16px 16px; }
+    pre.code { background: var(--code-bg); color: #e7e7e7; border-radius: 10px; padding: 14px 16px;
+      overflow-x: auto; font-family: 'JetBrains Mono', monospace; font-size: 11.5px; line-height: 1.6; }
+
+    footer { margin-top: 40px; font-size: 12px; color: var(--text-secondary); text-align: center; }
+    footer a { color: var(--ink); font-weight: 600; text-decoration: none; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">Konduyt</div>
+    <div class="eyebrow">Pay-as-you-go — scenario test</div>
+    <p style="margin-top:10px;"><a href="/" style="font-size:12.5px; color:var(--text-secondary);">← All demos</a></p>
+  </header>
+
+  <div class="card">
+    <h1>This period's usage</h1>
+    <div class="usage-row">
+      <span class="usage-label">API calls</span>
+      <span class="usage-value" id="units">—</span>
+    </div>
+    <div class="usage-row">
+      <span class="usage-label">Rate per call</span>
+      <span class="usage-value" id="rate">—</span>
+    </div>
+    <div class="total-row">
+      <span class="total-label">Total due</span>
+      <span class="total-value" id="total">—</span>
+    </div>
+    <button class="cta" id="payBtn" disabled>Loading…</button>
+    <div id="msg"></div>
+  </div>
+
+  <div class="scope-note">
+    <strong>What this actually shows:</strong> a real bill computed from usage,
+    then a real Konduyt checkout for that exact amount. What it does
+    <strong>not</strong> show: fully automated recurring metered billing (a
+    different amount charged automatically every period) — Konduyt's current
+    recurring engine bills a fixed amount per cycle, set once. True metered
+    recurring billing is a real gap, not built yet.
+  </div>
+
+  <details class="embed">
+    <summary>▶ View the embed code</summary>
+    <div class="embed-body">
+      <pre class="code">// Server side: compute the real bill, then create a
+// one-time session for that exact amount.
+const amount = usageUnits * pricePerUnit;
+
+POST /v1/payment_sessions
+{ "amount": amount, "currency": "KES", "recurring": false }
+-&gt; { "session_id": "..." }
+
+// Browser side:
+Konduyt.checkout({ sessionId, onSuccess, onClose });</pre>
+    </div>
+  </details>
+
+  <footer>
+    Built to test <a href="https://konduyt.dev" target="_blank" rel="noreferrer">Konduyt</a>'s real checkout.
+  </footer>
+
+  <script src="https://konduyt.dev/konduyt.js"></script>
+  <script>
+    const btn = document.getElementById('payBtn');
+    const msg = document.getElementById('msg');
+    let currentAmount = null;
+
+    fetch('/api/payg/bill').then((r) => r.json()).then((bill) => {
+      document.getElementById('units').textContent = bill.units + ' calls';
+      document.getElementById('rate').textContent = formatAmount(bill.pricePerUnit, bill.currency);
+      document.getElementById('total').textContent = formatAmount(bill.amount, bill.currency);
+      currentAmount = bill.amount;
+      if (!bill.configured) {
+        btn.textContent = 'Server not configured';
+        return;
+      }
+      btn.disabled = false;
+      btn.textContent = 'Pay ' + formatAmount(bill.amount, bill.currency);
+    });
+
+    function formatAmount(minor, currency) {
+      return new Intl.NumberFormat(undefined, { style: 'currency', currency }).format((minor || 0) / 100);
+    }
+
+    btn.addEventListener('click', async () => {
+      btn.disabled = true;
+      btn.textContent = 'Starting…';
+      msg.textContent = '';
+      try {
+        const r = await fetch('/api/payg/create-session', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ amount: currentAmount }),
+        });
+        const data = await r.json();
+        if (!r.ok) {
+          msg.textContent = data.message || data.error || 'Could not start checkout.';
+          btn.disabled = false;
+          return;
+        }
+        Konduyt.checkout({
+          sessionId: data.session_id,
+          onSuccess: () => { msg.textContent = 'Paid for this period\u2019s usage.'; btn.disabled = false; },
+          onClose: () => { btn.disabled = false; },
+        });
+      } catch (e) {
+        msg.textContent = 'Could not reach the server.';
+        btn.disabled = false;
+      }
+    });
+  </script>
+</body>
+</html>

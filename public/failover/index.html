@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Failover Demo — Real Payment Rerouting Test</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <link rel="icon" href="/favicon.ico" />
+  <style>
+    :root {
+      --ink: #0a0a0a; --text-secondary: #6b6b6b; --border: #e5e5e5;
+      --panel: #fafafa; --dot: rgba(0,0,0,0.13); --code-bg: #0d0d0f;
+      --safe: #059669; --unsafe: #dc2626;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      background-color: #fff;
+      background-image: radial-gradient(var(--dot) 1px, transparent 1px);
+      background-size: 24px 24px;
+      color: var(--ink);
+      min-height: 100vh;
+      display: flex; flex-direction: column; align-items: center;
+      padding: 48px 20px 80px;
+    }
+    header { text-align: center; margin-bottom: 34px; }
+    .brand { font-weight: 800; font-size: 15px; letter-spacing: -.01em; }
+    .eyebrow { font-family: 'JetBrains Mono', monospace; font-size: 11px; font-weight: 600;
+      text-transform: uppercase; letter-spacing: .06em; color: var(--text-secondary); margin-top: 10px; }
+
+    .card { background: #fff; border: 1px solid var(--border); border-radius: 16px; padding: 32px 28px;
+      max-width: 420px; width: 100%; text-align: center; box-shadow: 0 1px 3px rgba(0,0,0,.03); }
+    h1 { font-size: 19px; margin-bottom: 4px; }
+    .price { font-size: 28px; font-weight: 800; margin: 12px 0 4px; letter-spacing: -.02em; }
+    p.desc { color: var(--text-secondary); font-size: 13.5px; line-height: 1.65; margin: 14px 0 22px; text-align: left; }
+    button.cta { width: 100%; background: var(--ink); color: #fff; border: none; border-radius: 10px;
+      padding: 14px; font-size: 15px; font-weight: 700; cursor: pointer; font-family: inherit; }
+    button.cta:hover:not(:disabled) { opacity: .85; }
+    button.cta:disabled { opacity: .5; cursor: not-allowed; }
+
+    .trail { max-width: 420px; width: 100%; margin-top: 20px; }
+    .attempt { display: flex; align-items: center; gap: 12px; background: #fff; border: 1px solid var(--border);
+      border-radius: 10px; padding: 12px 14px; margin-bottom: 8px; text-align: left; }
+    .attempt-num { font-family: 'JetBrains Mono', monospace; font-size: 11px; font-weight: 700;
+      color: var(--text-secondary); width: 22px; flex-shrink: 0; }
+    .attempt-body { flex: 1; }
+    .attempt-provider { font-size: 13.5px; font-weight: 700; text-transform: capitalize; }
+    .attempt-outcome { font-size: 12px; color: var(--text-secondary); margin-top: 2px; }
+    .attempt-icon { font-size: 15px; flex-shrink: 0; }
+    .attempt.safe-fail .attempt-icon { color: var(--unsafe); }
+    .attempt.success .attempt-icon { color: var(--safe); }
+    .trail-note { font-size: 12px; color: var(--text-secondary); margin-top: 10px; line-height: 1.6; }
+
+    .embed { max-width: 420px; width: 100%; margin-top: 20px; border: 1px solid var(--border);
+      border-radius: 12px; background: var(--panel); }
+    .embed summary { padding: 13px 16px; cursor: pointer; font-size: 13.5px; font-weight: 600; list-style: none; }
+    .embed summary::-webkit-details-marker { display: none; }
+    .embed-body { padding: 0 16px 16px; }
+    .embed-note { font-size: 12.5px; color: var(--text-secondary); line-height: 1.6; margin-bottom: 10px; }
+    pre.code { background: var(--code-bg); color: #e7e7e7; border-radius: 10px; padding: 14px 16px;
+      overflow-x: auto; font-family: 'JetBrains Mono', monospace; font-size: 11.5px; line-height: 1.6; }
+
+    footer { margin-top: 40px; font-size: 12px; color: var(--text-secondary); text-align: center; }
+    footer a { color: var(--ink); font-weight: 600; text-decoration: none; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">Konduyt</div>
+    <div class="eyebrow">Failed payment + rerouting — scenario test</div>
+    <p style="margin-top:10px;"><a href="/" style="font-size:12.5px; color:var(--text-secondary);">← All demos</a></p>
+  </header>
+
+  <div class="card">
+    <h1 id="itemName">Loading…</h1>
+    <div class="price" id="itemPrice">—</div>
+    <p class="desc">
+      Requires a Konduyt project with <strong>two connected providers</strong>,
+      with the second configured as a fallback for the same method (see README.md).
+      Clicking Buy makes a real payment request — if the primary provider fails
+      <em>safely</em>, Konduyt automatically tries the fallback. This is real
+      routing, not a simulation.
+    </p>
+    <button class="cta" id="buyBtn" disabled>Loading…</button>
+  </div>
+
+  <div class="trail" id="trail"></div>
+
+  <details class="embed">
+    <summary>▶ View the embed code</summary>
+    <div class="embed-body">
+      <p class="embed-note">
+        The only difference from a normal payment: pass <code>method</code>, not
+        <code>provider</code>. Everything else — trying a fallback on a safe
+        failure, never on an ambiguous one — happens automatically.
+      </p>
+      <pre class="code">POST /v1/payments
+Authorization: Bearer &lt;your secret key&gt;
+
+{
+  "amount": 500000,
+  "currency": "KES",
+  "method": "mpesa"
+}</pre>
+    </div>
+  </details>
+
+  <footer>
+    Built to test <a href="https://konduyt.dev" target="_blank" rel="noreferrer">Konduyt</a>'s real failover.
+  </footer>
+
+  <script>
+    const btn = document.getElementById('buyBtn');
+    const itemName = document.getElementById('itemName');
+    const itemPrice = document.getElementById('itemPrice');
+    const trail = document.getElementById('trail');
+
+    fetch('/api/failover/item').then((r) => r.json()).then((item) => {
+      itemName.textContent = item.name;
+      itemPrice.textContent = formatAmount(item.amount, item.currency);
+      if (!item.configured) {
+        btn.textContent = 'Server not configured';
+        return;
+      }
+      btn.disabled = false;
+      btn.textContent = 'Buy now';
+    });
+
+    function formatAmount(minor, currency) {
+      return new Intl.NumberFormat(undefined, { style: 'currency', currency }).format((minor || 0) / 100);
+    }
+
+    const OUTCOME_LABELS = {
+      provider_unavailable: 'Could not reach provider — safe to retry elsewhere',
+      connection_rejected: 'Provider rejected the request — safe to retry elsewhere',
+      provider_accepted: 'Provider accepted the payment',
+      timeout_after_submission: 'Timed out after submitting — unknown, not retried',
+      ambiguous_response: 'Ambiguous response — unknown, not retried',
+      missing_confirmation: 'No confirmation received — unknown, not retried',
+      provider_declined: 'Provider declined',
+    };
+
+    btn.addEventListener('click', async () => {
+      btn.disabled = true;
+      btn.textContent = 'Attempting…';
+      trail.innerHTML = '';
+      try {
+        const r = await fetch('/api/failover/create-payment', { method: 'POST' });
+        const data = await r.json();
+        renderTrail(data);
+      } catch (e) {
+        trail.innerHTML = '<p class="trail-note">Could not reach the server.</p>';
+      }
+      btn.disabled = false;
+      btn.textContent = 'Try again';
+    });
+
+    function renderTrail(data) {
+      const attempts = data.routing_attempts || [];
+      if (attempts.length === 0) {
+        trail.innerHTML = '<p class="trail-note">No routing attempts returned — check that your ' +
+          'project has this method configured with at least one provider.</p>';
+        return;
+      }
+      attempts.forEach((a) => {
+        const isSuccess = a.outcome === 'provider_accepted';
+        const div = document.createElement('div');
+        div.className = 'attempt ' + (isSuccess ? 'success' : 'safe-fail');
+        div.innerHTML =
+          '<span class="attempt-num">#' + a.attempt_number + '</span>' +
+          '<span class="attempt-icon">' + (isSuccess ? '✓' : '✕') + '</span>' +
+          '<div class="attempt-body">' +
+            '<div class="attempt-provider">' + a.provider + '</div>' +
+            '<div class="attempt-outcome">' + (OUTCOME_LABELS[a.outcome] || a.outcome) + '</div>' +
+          '</div>';
+        trail.appendChild(div);
+      });
+      const note = document.createElement('p');
+      note.className = 'trail-note';
+      if (data.status === 'pending') {
+        note.textContent = 'Real payment accepted — ' + attempts[attempts.length - 1].provider + ' is now processing it.';
+      } else if (data.status === 'unknown') {
+        note.textContent = 'Stopped safely: an ambiguous result means Konduyt will not guess — this needs reconciliation, not an automatic retry.';
+      } else {
+        note.textContent = 'All configured providers failed safely — no money moved, no double charge risk.';
+      }
+      trail.appendChild(note);
+    }
+  </script>
+</body>
+</html>

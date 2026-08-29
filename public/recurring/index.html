@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Pro Plan — Recurring Checkout Test</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <link rel="icon" href="/favicon.ico" />
+  <style>
+    :root {
+      --ink: #0a0a0a;
+      --body-text: #3a3a3a;
+      --text-secondary: #6b6b6b;
+      --border: #e5e5e5;
+      --panel: #fafafa;
+      --dot: rgba(0,0,0,0.13);
+      --code-bg: #0d0d0f;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      background-color: #fff;
+      background-image: radial-gradient(var(--dot) 1px, transparent 1px);
+      background-size: 24px 24px;
+      color: var(--ink);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 48px 20px 80px;
+    }
+    header { text-align: center; margin-bottom: 34px; }
+    .brand { font-weight: 800; font-size: 15px; letter-spacing: -.01em; }
+    .eyebrow { font-family: 'JetBrains Mono', monospace; font-size: 11px; font-weight: 600;
+      text-transform: uppercase; letter-spacing: .06em; color: var(--text-secondary); margin-top: 10px; }
+
+    .card { background: #fff; border: 1px solid var(--border); border-radius: 16px; padding: 32px 28px;
+      max-width: 380px; width: 100%; text-align: center; box-shadow: 0 1px 3px rgba(0,0,0,.03); }
+    h1 { font-size: 19px; margin-bottom: 4px; }
+    .price { font-size: 32px; font-weight: 800; margin: 12px 0 4px; letter-spacing: -.02em; }
+    .price span { font-size: 13px; font-weight: 500; color: var(--text-secondary); }
+    p.desc { color: var(--text-secondary); font-size: 13.5px; line-height: 1.65; margin: 14px 0 22px; }
+    button.cta { width: 100%; background: var(--ink); color: #fff; border: none; border-radius: 10px;
+      padding: 14px; font-size: 15px; font-weight: 700; cursor: pointer; font-family: inherit; }
+    button.cta:hover:not(:disabled) { opacity: .85; }
+    button.cta:disabled { opacity: .5; cursor: not-allowed; }
+    #msg { margin-top: 14px; font-size: 13px; color: var(--text-secondary); min-height: 18px; }
+
+    /* ---- Customize panel ---- */
+    .customize { max-width: 380px; width: 100%; margin-top: 20px; border: 1px solid var(--border);
+      border-radius: 12px; background: #fff; }
+    .customize summary { padding: 13px 16px; cursor: pointer; font-size: 13.5px; font-weight: 600; list-style: none; }
+    .customize summary::-webkit-details-marker { display: none; }
+    .customize-body { padding: 0 16px 16px; display: flex; flex-direction: column; gap: 12px; }
+    .row { display: flex; align-items: center; justify-content: space-between; gap: 12px; font-size: 13px; }
+    .row label { color: var(--text-secondary); }
+    .row input[type="color"] { width: 34px; height: 26px; border: 1px solid var(--border); border-radius: 6px;
+      padding: 0; cursor: pointer; background: none; }
+    .row select { border: 1px solid var(--border); border-radius: 6px; padding: 5px 8px; font-size: 12.5px;
+      font-family: inherit; background: #fff; }
+    .note { font-size: 11.5px; color: var(--text-secondary); line-height: 1.6; padding-top: 4px;
+      border-top: 1px solid var(--border); }
+
+    /* ---- Embed code panel ---- */
+    .embed { max-width: 380px; width: 100%; margin-top: 16px; border: 1px solid var(--border);
+      border-radius: 12px; background: var(--panel); }
+    .embed summary { padding: 13px 16px; cursor: pointer; font-size: 13.5px; font-weight: 600; list-style: none;
+      display: flex; align-items: center; justify-content: space-between; }
+    .embed summary::-webkit-details-marker { display: none; }
+    .embed-hint { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em;
+      color: #15803d; background: #dcfce7; padding: 3px 8px; border-radius: 6px; }
+    .embed-body { padding: 0 16px 16px; }
+    .embed-note { font-size: 12.5px; color: var(--text-secondary); line-height: 1.6; margin-bottom: 10px; }
+    pre.code { background: var(--code-bg); color: #e7e7e7; border-radius: 10px; padding: 14px 16px;
+      overflow-x: auto; font-family: 'JetBrains Mono', monospace; font-size: 11.5px; line-height: 1.6; margin-bottom: 10px; }
+    button.copy { background: var(--ink); color: #fff; border: none; border-radius: 9px; padding: 9px 15px;
+      font-size: 12.5px; font-weight: 600; font-family: inherit; cursor: pointer; }
+    button.copy:hover { opacity: .85; }
+
+    footer { margin-top: 40px; font-size: 12px; color: var(--text-secondary); text-align: center; }
+    footer a { color: var(--ink); font-weight: 600; text-decoration: none; }
+    footer a:hover { text-decoration: underline; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">Konduyt</div>
+    <div class="eyebrow">Recurring checkout — scenario test</div>
+    <p style="margin-top:10px;"><a href="/" style="font-size:12.5px; color:var(--text-secondary);">← All demos</a></p>
+  </header>
+
+  <div class="card">
+    <h1 id="planName">Loading plan…</h1>
+    <div class="price" id="planPrice">—</div>
+    <p class="desc">
+      A real recurring (Netflix-style) checkout. Subscribing creates a real payment
+      session with <code>recurring: true</code> declared server-side, then opens
+      Konduyt's real checkout popup.
+    </p>
+    <button class="cta" id="subBtn" disabled>Loading…</button>
+    <div id="msg"></div>
+  </div>
+
+  <details class="customize">
+    <summary>Customize the popup's look</summary>
+    <div class="customize-body">
+      <div class="row">
+        <label for="brandColor">Brand color</label>
+        <input type="color" id="brandColor" value="#0a0a0a" />
+      </div>
+      <div class="row">
+        <label for="themeSel">Theme</label>
+        <select id="themeSel">
+          <option value="light">Light</option>
+          <option value="dark">Dark</option>
+          <option value="system">System</option>
+        </select>
+      </div>
+      <div class="row">
+        <label for="layoutSel">Layout</label>
+        <select id="layoutSel">
+          <option value="comfortable">Comfortable</option>
+          <option value="compact">Compact</option>
+        </select>
+      </div>
+      <p class="note">
+        These change what's shown and how — brand color, theme, layout. The
+        "Secured &amp; optimized by Konduyt.dev" footer in the popup can't be
+        removed or customized away, on purpose.
+      </p>
+    </div>
+  </details>
+
+  <details class="embed">
+    <summary><span>▶ View the embed code</span><span class="embed-hint">Copy &amp; use</span></summary>
+    <div class="embed-body">
+      <p class="embed-note">
+        This is the real code behind the button above — copy it into your own site.
+        Your server creates the session (secret key never touches the browser); the
+        browser only ever holds the resulting <code>session_id</code>.
+      </p>
+      <pre class="code" id="embedCode"></pre>
+      <button class="copy" id="copyBtn">Copy code</button>
+    </div>
+  </details>
+
+  <footer>
+    Built to test <a href="https://konduyt.dev" target="_blank" rel="noreferrer">Konduyt</a>'s real checkout.
+  </footer>
+
+  <script src="https://konduyt.dev/konduyt.js"></script>
+  <script>
+    const btn = document.getElementById('subBtn');
+    const msg = document.getElementById('msg');
+    const planName = document.getElementById('planName');
+    const planPrice = document.getElementById('planPrice');
+    let currentPlan = null;
+
+    fetch('/api/recurring/plan').then((r) => r.json()).then((plan) => {
+      currentPlan = plan;
+      planName.textContent = plan.name;
+      planPrice.innerHTML = formatAmount(plan.amount, plan.currency) + '<span> / ' + plan.interval + '</span>';
+      btn.disabled = false;
+      btn.textContent = 'Subscribe';
+      updateEmbedCode();
+    }).catch(() => {
+      planName.textContent = 'Pro Plan';
+      btn.disabled = false;
+      btn.textContent = 'Subscribe';
+      updateEmbedCode();
+    });
+
+    function formatAmount(minor, currency) {
+      return new Intl.NumberFormat(undefined, { style: 'currency', currency }).format((minor || 0) / 100);
+    }
+
+    function currentAppearance() {
+      return {
+        brandColor: document.getElementById('brandColor').value,
+        theme: document.getElementById('themeSel').value,
+        layout: document.getElementById('layoutSel').value,
+      };
+    }
+
+    function updateEmbedCode() {
+      const a = currentAppearance();
+      const code =
+`// Server side (never in browser JS):
+// POST /v1/payment_sessions  { amount, currency, recurring: true, interval: "monthly" }
+// -> { session_id }
+
+// Browser side:
+Konduyt.checkout({
+  sessionId: sessionId,        // from your server, above
+  brandColor: "${a.brandColor}",
+  theme: "${a.theme}",
+  layout: "${a.layout}",
+  onSuccess: function (result) { /* subscription started */ },
+  onClose: function () { /* shopper closed the popup */ },
+});`;
+      document.getElementById('embedCode').textContent = code;
+    }
+
+    document.getElementById('brandColor').addEventListener('input', updateEmbedCode);
+    document.getElementById('themeSel').addEventListener('change', updateEmbedCode);
+    document.getElementById('layoutSel').addEventListener('change', updateEmbedCode);
+
+    document.getElementById('copyBtn').addEventListener('click', () => {
+      navigator.clipboard.writeText(document.getElementById('embedCode').textContent);
+      const b = document.getElementById('copyBtn');
+      const original = b.textContent;
+      b.textContent = 'Copied!';
+      setTimeout(() => { b.textContent = original; }, 1500);
+    });
+
+    btn.addEventListener('click', async () => {
+      btn.disabled = true;
+      btn.textContent = 'Starting…';
+      msg.textContent = '';
+      try {
+        const r = await fetch('/api/recurring/create-session', { method: 'POST' });
+        const data = await r.json();
+        if (!r.ok) {
+          msg.textContent = data.message || data.error || 'Could not start checkout.';
+          btn.disabled = false;
+          btn.textContent = 'Subscribe';
+          return;
+        }
+        const a = currentAppearance();
+        Konduyt.checkout({
+          sessionId: data.session_id,
+          brandColor: a.brandColor,
+          theme: a.theme,
+          layout: a.layout,
+          onSuccess: function (result) {
+            msg.textContent = 'Subscribed! (method: ' + result.method + ')';
+            btn.disabled = false;
+            btn.textContent = 'Subscribe';
+          },
+          onClose: function () {
+            btn.disabled = false;
+            btn.textContent = 'Subscribe';
+          },
+        });
+      } catch (e) {
+        msg.textContent = 'Could not reach the server.';
+        btn.disabled = false;
+        btn.textContent = 'Subscribe';
+      }
+    });
+  </script>
+</body>
+</html>
